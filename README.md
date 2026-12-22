@@ -10,7 +10,7 @@ This repository contains a Python command-line script that retrieves a researche
 
 ```sh
 git clone --recursive https://github.com/khourious/et_al.git
-cd vigeas
+cd et_al
 chmod -R +x INSTALL_Unix
 bash -i INSTALL_Unix
 ```
@@ -24,14 +24,14 @@ source ~/.bashrc
 
 ```sh
 git clone --recursive https://github.com/khourious/et_al.git
-cd vigeas
-chmod -R +x INSTALL_macOS
-bash -i INSTALL_macOS
+cd et_al
+chmod -R +x INSTALL_MacOS
+bash -i INSTALL_MacOS
 ```
 
 After installation, refresh your shell configuration:
 ```sh
-source ~/.bashrc
+source ~/.zshrc
 ```
 
 ## INPUT DATA FORMATS
@@ -68,7 +68,7 @@ micromamba activate et_al
 Then run the script from the repository root, providing the SCImago CSV path, the OpenAlex author ID(s), and your OpenAlex API key:
 
 ```
-usage: et_al.py [-h] -sjr CSV -authorId OPENALEXID -apiKey APIKEY
+usage: et_al.py [-h] -sjr CSV -authorId OPENALEXID -apiKey APIKEY [-startYear YEAR]
 
 et al. bibliometric indicators for a researcher's publications
 
@@ -76,10 +76,13 @@ options:
   -h, --help            show this help message and exit
   -sjr CSV              path to the SCImago CSV file
   -authorId OPENALEXID  OpenAlex author ID(s), comma-separated (required)
-  -apiKey KEY           OpenAlex API key (required)
-```
+  -apiKey APIKEY        OpenAlex API key (required)
+  -startYear YEAR       exclude publications before YEAR (optional)
+  ```
 
 If the author has more than one OpenAlex ID, separate the IDs with commas: `A5023888391,A1234567890`
+
+Use `-startYear YEAR` to exclude publications before a specified year. Without `-startYear`, the script prints a warning when it detects an isolated early publication year separated from the remaining publications by a gap of at least 5 years. This may indicate an OpenAlex author-disambiguation error.
 
 ## OUTPUT FILES
 

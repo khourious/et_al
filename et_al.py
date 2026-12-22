@@ -418,6 +418,20 @@ def save_figure(fig, name: str, out_dir: Path) -> None:
     plt.close(fig)
 
 
+def year_axis_width(years: list[int]) -> float:
+    return max(7.6, min(28, 2.6 + 0.32 * len(years)))
+
+
+def set_year_ticks(ax, years: list[int]) -> None:
+    step = max(1, (len(years) + 23) // 24)
+    ticks = list(years[::step])
+    if ticks[-1] != years[-1]:
+        ticks.append(years[-1])
+    ax.set_xticks(ticks)
+    ax.set_xticklabels(ticks, rotation=45, ha="right")
+    ax.tick_params(axis="x", labelsize=9 if len(years) <= 24 else 8)
+
+
 def plot_sjr(rows: list[dict], out_dir: Path) -> None:
     qualities = ("Q1", "Q2", "Q3", "Q4", "NA")
     quality_colors = {
@@ -428,7 +442,8 @@ def plot_sjr(rows: list[dict], out_dir: Path) -> None:
         "NA": "#A6A6A6",
     }
     years = [row["year"] for row in rows]
-    fig, ax = plt.subplots(figsize=(7.6, 5.0))
+    width = year_axis_width(years)
+    fig, ax = plt.subplots(figsize=(width, 5))
     bottoms = [0 for _ in years]
     for quality in qualities:
         values = [row[quality] for row in rows]
@@ -444,8 +459,7 @@ def plot_sjr(rows: list[dict], out_dir: Path) -> None:
         bottoms = [bottom + value for bottom, value in zip(bottoms, values)]
     ax.set_ylim(0, max(bottoms or [0]) * 1.16 or 1)
     ax.yaxis.set_major_locator(ticker.MaxNLocator(integer=True))
-    ax.set_xticks(years)
-    ax.set_xticklabels(years, rotation=45, ha="right")
+    set_year_ticks(ax, years)
     ax.set_ylabel("Publications")
     ax.set_xlabel("Year")
     ax.spines[["top", "right"]].set_visible(False)
@@ -459,7 +473,9 @@ def plot_sjr(rows: list[dict], out_dir: Path) -> None:
         frameon=False,
         columnspacing=1.5,
     )
-    fig.subplots_adjust(left=.12, right=.98, bottom=.14, top=.84)
+    fig.subplots_adjust(
+        left=.85 / width, right=.98, bottom=.15, top=.84
+    )
     save_figure(fig, "sjr", out_dir)
 
 
@@ -470,14 +486,14 @@ def plot_cityr(rows: list[dict], out_dir: Path) -> None:
     publications = [row["publications"] for row in rows]
     citations = [row["citations_received"] for row in rows]
 
-    fig, ax = plt.subplots(figsize=(7.6, 5.0))
+    width = year_axis_width(years)
+    fig, ax = plt.subplots(figsize=(width, 5))
     bars = ax.bar(years, publications, color=bar_color, width=.68, label="Publications")
     ax.set_ylabel("Publications")
     ax.set_xlabel("Year")
     ax.set_ylim(bottom=0)
     ax.yaxis.set_major_locator(ticker.MaxNLocator(integer=True))
-    ax.set_xticks(years)
-    ax.set_xticklabels(years, rotation=45, ha="right")
+    set_year_ticks(ax, years)
     ax.spines[["top", "right"]].set_visible(False)
 
     ax2 = ax.twinx()
@@ -487,7 +503,7 @@ def plot_cityr(rows: list[dict], out_dir: Path) -> None:
         color=line_color,
         marker="D",
         markersize=5.5,
-        linewidth=2.0,
+        linewidth=2,
         label="Citations",
     )
     ax2.set_ylabel("Citations", rotation=270, labelpad=18)
@@ -503,9 +519,11 @@ def plot_cityr(rows: list[dict], out_dir: Path) -> None:
         bbox_to_anchor=(.5, 1.02),
         ncol=2,
         frameon=False,
-        columnspacing=2.0,
+        columnspacing=2,
     )
-    fig.subplots_adjust(left=.12, right=.89, bottom=.14, top=.84)
+    fig.subplots_adjust(
+        left=.85 / width, right=1 - .85 / width, bottom=.15, top=.84
+    )
     save_figure(fig, "cityr", out_dir)
 
 
@@ -518,9 +536,10 @@ def plot_fwci(rows: list[dict], years: list[int], out_dir: Path) -> None:
         ["#D9F0D3", "#A6DBA0", "#5AAE61", "#1B7837", "#00441B"],
     )
 
-    fig, ax = plt.subplots(
-        figsize=(max(6.6, 3 + max_count * .43), max(4.8, 2.4 + len(years) * .43))
-    )
+    cell_size = .43
+    figure_width = max(6.6, 1.5 + max_count * cell_size)
+    figure_height = max(4.8, 2.2 + len(years) * cell_size)
+    fig, ax = plt.subplots(figsize=(figure_width, figure_height))
     for row, year in enumerate(years):
         for col, item in enumerate(by_year[year]):
             fwci = item["fwci"]
@@ -570,14 +589,28 @@ def plot_fwci(rows: list[dict], years: list[int], out_dir: Path) -> None:
     ax.set_aspect("equal")
     for spine in ax.spines.values():
         spine.set_visible(False)
-    fig.subplots_adjust(left=.10, right=.95, top=.97, bottom=.08)
+    fig.subplots_adjust(
+        left=.65 / figure_width,
+        right=1 - .20 / figure_width,
+        top=1 - .18 / figure_height,
+        bottom=1 / figure_height,
+    )
+    fig.canvas.draw()
+    plot_position = ax.get_position()
+    colorbar_width_in = min(4, plot_position.width * figure_width * .35)
+    colorbar_height_in = .14
+    colorbar_ax = fig.add_axes(
+        [
+            plot_position.x0,
+            .32 / figure_height,
+            colorbar_width_in / figure_width,
+            colorbar_height_in / figure_height,
+        ]
+    )
     colorbar = fig.colorbar(
         cm.ScalarMappable(norm=norm, cmap=cmap),
-        ax=ax,
+        cax=colorbar_ax,
         orientation="horizontal",
-        fraction=.06,
-        pad=.025,
-        aspect=25,
     )
     colorbar.set_ticks([0, 2, 4, 6, 8, 10])
     colorbar.set_ticklabels(["0", "2", "4", "6", "8", "10"])
@@ -594,26 +627,36 @@ def plot_fwci(rows: list[dict], years: list[int], out_dir: Path) -> None:
         labelsize=7,
         pad=2,
     )
+    colorbar.ax.set_title("FWCI", fontsize=8, loc="left", pad=4)
     colorbar.outline.set_visible(True)
     colorbar.outline.set_edgecolor("#777777")
     colorbar.outline.set_linewidth(.45)
-    plot_position = ax.get_position()
-    colorbar_position = colorbar.ax.get_position()
-    colorbar.ax.set_position(
-        [
-            plot_position.x0,
-            colorbar_position.y0,
-            plot_position.width,
-            colorbar_position.height,
-        ]
-    )
     save_figure(fig, "fwci", out_dir)
+
+
+def warn_about_year_gap(pubs: list[dict]) -> None:
+    counts = Counter(pub["year"] for pub in pubs)
+    years = sorted(counts)
+    for index in range(1, len(years)):
+        gap = years[index] - years[index - 1]
+        if gap < 5:
+            continue
+        early_count = sum(counts[year] for year in years[:index])
+        if early_count <= max(2, len(pubs) // 100):
+            print(
+                f"WARNING {early_count} publication(s) from "
+                f"{years[0]}-{years[index - 1]} are separated from the next "
+                f"publication year ({years[index]}) by {gap} years. This may "
+                "be an OpenAlex author-disambiguation error. "
+                f"Use -startYear {years[index]} to exclude them."
+            )
+            break
 
 
 def main() -> int:
     global API_KEY
     parser = argparse.ArgumentParser(
-        description='\033[1;31mP\033[0mublication \033[1;31mMETRICS\033[0m (OpenAlex + SCImago)',
+        description="\033[1;31met al.\033[0m bibliometric indicators for a researcher's publications",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument('-sjr', required=True, type=Path, metavar='CSV',
@@ -622,15 +665,15 @@ def main() -> int:
                         help='OpenAlex author ID(s), comma-separated (required)')
     parser.add_argument('-apiKey', required=True, type=str, metavar='APIKEY',
                         help='OpenAlex API key (required)')
+    parser.add_argument('-startYear', required=False, type=int, metavar='YEAR',
+                        help='exclude publications before YEAR (optional)')
     args = parser.parse_args()
     API_KEY = args.apiKey.strip()
-    stamp = date.today().strftime("%Y_%m_%d")
-    out_dir = Path(f"outdir-{stamp}")
+    out_dir = Path(f"outdir")
 
     print('Input Info:')
     print(f'  AUTHOR ID(S): {args.authorId}')
     print(f'  SCIMAGO CSV: {args.sjr}')
-    print(f'  OUT DIR: {out_dir}')
 
     try:
         author_ids, author_name = validate_author_ids(args.authorId)
@@ -653,6 +696,17 @@ def main() -> int:
             my_name=author_name,
             my_author_id=author_ids[0],
         )
+        if args.startYear is None:
+            warn_about_year_gap(pubs)
+        else:
+            kept = [pub for pub in pubs if pub["year"] >= args.startYear]
+            removed = len(pubs) - len(kept)
+            if removed:
+                print(
+                    f"  Excluded {removed} publication(s) before "
+                    f"{args.startYear}"
+                )
+            pubs = kept
         if not pubs:
             raise ValueError("No publications could be matched to OpenAlex records.")
 
