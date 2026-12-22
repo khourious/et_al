@@ -1,0 +1,26 @@
+#!/bin/bash
+
+if ! grep -q 'et_al' ~/.zshrc; then
+    echo "export PATH=$HOME/et_al:$PATH" >> ~/.zshrc
+fi
+
+if command -v micromamba &> /dev/null; then
+    ENV_MANAGER=micromamba
+elif command -v mamba &> /dev/null; then
+    ENV_MANAGER=mamba
+elif command -v conda &> /dev/null; then
+    ENV_MANAGER=conda
+else
+    brew install micromamba
+    eval "$(micromamba shell hook --shell zsh)"
+    micromamba shell init --shell zsh --root-prefix=~/.local/share/mamba
+    echo 'alias mm="micromamba"' >> ~/.zshrc
+    ENV_MANAGER=micromamba
+fi
+
+if ! "$ENV_MANAGER" env list | grep -q et_al; then
+    "$ENV_MANAGER" create -y -n et_al -c conda-forge \
+      python \
+      matplotlib
+fi
+echo "environments:" && "$ENV_MANAGER" env list | grep et_al

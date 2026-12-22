@@ -1,0 +1,37 @@
+#!/bin/bash
+
+for rc in ~/.bashrc ~/.zshrc; do
+    [ -f "$rc" ] || continue
+    grep -q 'et_al' "$rc" || \
+        echo "export PATH=$HOME/et_al:$PATH" >> "$rc"
+done
+
+if command -v micromamba &> /dev/null; then
+    ENV_MANAGER=micromamba
+elif command -v mamba &> /dev/null; then
+    ENV_MANAGER=mamba
+elif command -v conda &> /dev/null; then
+    ENV_MANAGER=conda
+else
+    export BIN_FOLDER="$HOME/micromamba/bin"
+    export INIT_YES="Y"
+    export CONDA_FORGE_YES="Y"
+    export PREFIX_LOCATION="$HOME/micromamba"
+    bash <(curl -L micro.mamba.pm/install.sh) <<EOF
+$BIN_FOLDER
+$INIT_YES
+$CONDA_FORGE_YES
+$PREFIX_LOCATION
+EOF
+    export PATH=$HOME/micromamba/bin:$PATH
+    export MAMBA_ROOT_PREFIX="$HOME/micromamba"
+    echo 'alias mm="micromamba"' >> "$rc"
+    ENV_MANAGER=micromamba
+fi
+
+if ! "$ENV_MANAGER" env list | grep -q et_al; then
+    "$ENV_MANAGER" create -y -n et_al -c conda-forge \
+      python \
+      matplotlib
+fi
+echo "environments:" && "$ENV_MANAGER" env list | grep et_al
