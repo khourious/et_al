@@ -1,6 +1,6 @@
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
 
-# et_al: bibliometric indicators for a researcher's publications
+# et al. bibliometric indicators for a researcher's publications
 
 This repository contains a Python command-line script that retrieves a researcher's publications from OpenAlex and cross-references their journals with the SCImago Journal Rank.
 
